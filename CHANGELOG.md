@@ -1,6 +1,13 @@
 # Changelog
 
 
+## [0.21.2](https://github.com/Blobfolio/utc2k/releases/tag/v0.21.2) - 2026-12-24
+
+### Changed
+
+* Miscellaneous code cleanup and lints
+
+
 ## [0.21.1](https://github.com/Blobfolio/utc2k/releases/tag/v0.21.1) - 2026-10-01
 
 ### Changed
