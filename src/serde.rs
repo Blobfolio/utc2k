@@ -18,6 +18,61 @@ use std::fmt;
 
 
 
+/// # Helper: Deserialize String.
+macro_rules! deserialize_str {
+	( $ty:ty, $ex:literal ) => (
+		impl<'de> Deserialize<'de> for $ty {
+			#[inline]
+			/// # Deserialize.
+			///
+			/// Use the optional `serde` crate feature to enable serialization support.
+			fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+			where D: de::Deserializer<'de> {
+				/// # Visitor Instance.
+				struct Visitor;
+
+				impl de::Visitor<'_> for Visitor {
+					type Value = $ty;
+
+					fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+						f.write_str(concat!("a string like ", $ex, "."))
+					}
+
+					#[inline]
+					fn visit_str<S>(self, src: &str) -> Result<Self::Value, S>
+					where S: de::Error {
+						<$ty>::try_from(src).map_err(|_| de::Error::custom(concat!("invalid `", stringify!($ty), "`")))
+					}
+
+					#[inline]
+					fn visit_bytes<S>(self, src: &[u8]) -> Result<Self::Value, S>
+					where S: serde_core::de::Error {
+						<$ty>::try_from(src).map_err(|_| de::Error::custom(concat!("invalid `", stringify!($ty), "`")))
+					}
+				}
+
+				deserializer.deserialize_str(Visitor)
+			}
+		}
+	);
+}
+
+/// # Helper: Serialize With.
+macro_rules! serialize_with {
+	( $ty:ty, $with:ident, $as:ident ) => (
+		impl Serialize for $ty {
+			#[inline]
+			/// # Serialize.
+			///
+			/// Use the optional `serde` crate feature to enable serialization support.
+			fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+			where S: ser::Serializer { serializer.$with(self.$as()) }
+		}
+	);
+}
+
+
+
 impl<'de> Deserialize<'de> for FmtUtc2k {
 	/// # Deserialize.
 	///
@@ -28,16 +83,7 @@ impl<'de> Deserialize<'de> for FmtUtc2k {
 	}
 }
 
-impl Serialize for FmtUtc2k {
-	#[inline]
-	/// # Serialize.
-	///
-	/// Use the optional `serde` crate feature to enable serialization support.
-	fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-	where S: ser::Serializer { serializer.serialize_str(self.as_str()) }
-}
-
-
+serialize_with! { FmtUtc2k, serialize_str, as_str }
 
 impl<'de> Deserialize<'de> for Utc2k {
 	/// # Deserialize.
@@ -113,104 +159,13 @@ impl<'de> Deserialize<'de> for Utc2k {
 	}
 }
 
-impl Serialize for Utc2k {
-	#[inline]
-	/// # Serialize.
-	///
-	/// Use the optional `serde` crate feature to enable serialization support.
-	fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-	where S: ser::Serializer { serializer.serialize_u32(self.unixtime()) }
-}
+serialize_with! { Utc2k, serialize_u32, unixtime }
 
+deserialize_str! { Month, "'Jan' or 'January'" }
+serialize_with!  { Month, serialize_str, as_str }
 
-
-impl<'de> Deserialize<'de> for Month {
-	#[inline]
-	/// # Deserialize.
-	///
-	/// Use the optional `serde` crate feature to enable serialization support.
-	fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-	where D: de::Deserializer<'de> {
-		/// # Visitor Instance.
-		struct Visitor;
-
-		impl de::Visitor<'_> for Visitor {
-			type Value = Month;
-
-			fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-				f.write_str("a string representation like 'jan' or 'January'")
-			}
-
-			#[inline]
-			fn visit_str<S>(self, src: &str) -> Result<Self::Value, S>
-			where S: de::Error {
-				Month::try_from(src).map_err(|_| de::Error::custom("invalid month string"))
-			}
-
-			#[inline]
-			fn visit_bytes<S>(self, src: &[u8]) -> Result<Self::Value, S>
-			where S: serde_core::de::Error {
-				Month::try_from(src).map_err(|_| de::Error::custom("invalid month string"))
-			}
-		}
-
-		deserializer.deserialize_str(Visitor)
-	}
-}
-
-impl Serialize for Month {
-	#[inline]
-	/// # Serialize.
-	///
-	/// Use the optional `serde` crate feature to enable serialization support.
-	fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-	where S: ser::Serializer { serializer.serialize_str(self.as_str()) }
-}
-
-
-
-impl<'de> Deserialize<'de> for Weekday {
-	#[inline]
-	/// # Deserialize.
-	///
-	/// Use the optional `serde` crate feature to enable serialization support.
-	fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-	where D: de::Deserializer<'de> {
-		/// # Visitor Instance.
-		struct Visitor;
-
-		impl de::Visitor<'_> for Visitor {
-			type Value = Weekday;
-
-			fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-				f.write_str("a string representation like 'mon' or 'Monday'")
-			}
-
-			#[inline]
-			fn visit_str<S>(self, src: &str) -> Result<Self::Value, S>
-			where S: de::Error {
-				Weekday::try_from(src).map_err(|_| de::Error::custom("invalid weekday string"))
-			}
-
-			#[inline]
-			fn visit_bytes<S>(self, src: &[u8]) -> Result<Self::Value, S>
-			where S: serde_core::de::Error {
-				Weekday::try_from(src).map_err(|_| de::Error::custom("invalid weekday string"))
-			}
-		}
-
-		deserializer.deserialize_str(Visitor)
-	}
-}
-
-impl Serialize for Weekday {
-	#[inline]
-	/// # Serialize.
-	///
-	/// Use the optional `serde` crate feature to enable serialization support.
-	fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-	where S: ser::Serializer { serializer.serialize_str(self.as_str()) }
-}
+deserialize_str! { Weekday, "'Mon' or 'Monday'" }
+serialize_with!  { Weekday, serialize_str, as_str }
 
 
 
