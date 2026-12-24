@@ -21,6 +21,8 @@ pkg_name    := "UTC2K"
 cargo_dir   := "/tmp/" + pkg_id + "-cargo"
 doc_dir     := justfile_directory() + "/doc"
 
+export RUSTFLAGS := "-Dwarnings"
+
 
 
 # Bench it!
@@ -58,24 +60,24 @@ bench BENCH="":
 @clippy:
 	clear
 
-	RUSTFLAGS="-D warnings" cargo clippy --release --target-dir "{{ cargo_dir }}"
+	cargo clippy --release --target-dir "{{ cargo_dir }}"
 
-	RUSTFLAGS="-D warnings" cargo clippy \
+	cargo clippy \
 		--release \
 		--features local \
 		--target-dir "{{ cargo_dir }}"
 
-	RUSTFLAGS="-D warnings" cargo clippy \
+	cargo clippy \
 		--release \
 		--features serde \
 		--target-dir "{{ cargo_dir }}"
 
-	RUSTFLAGS="-D warnings" cargo clippy \
+	cargo clippy \
 		--release \
 		--features sqlx \
 		--target-dir "{{ cargo_dir }}"
 
-	RUSTFLAGS="-D warnings" cargo clippy \
+	cargo clippy \
 		--release \
 		--all-features \
 		--target-dir "{{ cargo_dir }}"
